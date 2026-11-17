@@ -1,16 +1,28 @@
-# WGRank Translate – Fast & Indexable Multilingual Translation for WordPress
+<p align="center">
+  <a href="https://wgrank.com/" target="_blank">
+    <img src="logo.png" alt="WGRank Translate" width="300">
+  </a>
+</p>
 
-[![WordPress Plugin](https://img.shields.io/badge/WordPress.org-wgrank--multilingual-blue.svg?logo=wordpress)](https://wordpress.org/plugins/wgrank-multilingual/)
-[![WordPress Version](https://img.shields.io/badge/WordPress-5.8--7.1-green.svg)](https://wordpress.org/plugins/wgrank-multilingual/)
-[![PHP Version](https://img.shields.io/badge/PHP-7.4%2B-purple.svg)](https://wordpress.org/plugins/wgrank-multilingual/)
-[![License](https://img.shields.io/badge/License-GPL%20v2%2B-orange.svg)](http://www.gnu.org/licenses/gpl-2.0.txt)
-[![Official Website](https://img.shields.io/badge/Website-wgrank.com-success.svg)](https://wgrank.com/)
+<h1 align="center">WGRank Translate – Fast & Indexable Multilingual Translation for WordPress</h1>
 
-Fast & SEO-friendly WordPress translation plugin. Translate your website into **103+ languages** automatically with Hreflang, static caching, and AI support.
+<p align="center">
+  <a href="https://wordpress.org/plugins/wgrank-multilingual/"><img src="https://img.shields.io/badge/WordPress.org-wgrank--multilingual-blue.svg?logo=wordpress" alt="WordPress Plugin"></a>
+  <a href="https://wordpress.org/plugins/wgrank-multilingual/"><img src="https://img.shields.io/badge/WordPress-5.8--7.1-green.svg" alt="WordPress Version"></a>
+  <a href="https://wordpress.org/plugins/wgrank-multilingual/"><img src="https://img.shields.io/badge/PHP-7.4%2B-purple.svg" alt="PHP Version"></a>
+  <a href="http://www.gnu.org/licenses/gpl-2.0.txt"><img src="https://img.shields.io/badge/License-GPL%20v2%2B-orange.svg" alt="License"></a>
+  <a href="https://wgrank.com/"><img src="https://img.shields.io/badge/Website-wgrank.com-success.svg" alt="Official Website"></a>
+</p>
 
-Official Website: **[https://wgrank.com/](https://wgrank.com/)**  
-WordPress Plugin Directory: **[https://wordpress.org/plugins/wgrank-multilingual/](https://wordpress.org/plugins/wgrank-multilingual/)**  
-Live Website Translation Demo: **[Try Demo Online](https://wgrank.com/translate/)**
+<p align="center">
+  <strong>Fast & SEO-friendly WordPress translation plugin. Translate your website into 103+ languages automatically with Hreflang, static caching, and AI support.</strong>
+</p>
+
+<p align="center">
+  <a href="https://wgrank.com/">🌐 Official Website</a> •
+  <a href="https://wordpress.org/plugins/wgrank-multilingual/">🔌 WordPress.org Directory</a> •
+  <a href="https://wgrank.com/translate/">⚡ Live Translation Demo</a>
+</p>
 
 ---
 
