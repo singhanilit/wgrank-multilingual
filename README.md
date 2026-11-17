@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://wgrank.com/" target="_blank">
-    <img src="logo.png" alt="WGRank Translate" width="300">
+    <img src="https://ps.w.org/wgrank-multilingual/assets/icon-256x256.png" alt="WGRank Translate" width="128" height="128">
   </a>
 </p>
 
