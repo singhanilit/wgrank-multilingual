@@ -87,14 +87,25 @@ git clone https://github.com/singhanilit/wgrank-multilingual.git
 5. **Enable Languages:** Select which languages you want to enable from the 103+ available.
 6. Click **Save Settings**. Translations will automatically generate on visitor traffic!
 
----
-
 ## 💡 Shortcode
 
 You can embed the language switcher anywhere on your site using the shortcode:
 ```text
 [wgrank_switcher]
 ```
+
+---
+
+## 📚 Documentation & Technical Wiki
+
+For in-depth architectural overviews, developer hooks, and server performance tuning, visit our detailed technical guides:
+
+- **[🏠 Documentation Home](docs/wiki/Home.md)**: System overview and documentation index.
+- **[🏗️ Architecture & Core Engine](docs/wiki/Architecture-and-Core-Engine.md)**: DOM interception, WGRank Cloud TDN, and Zero-DB bloat model.
+- **[⚡ Static Caching & TTFB](docs/wiki/Static-Caching-and-Performance.md)**: `.html.gz` payloads, `serve-cache.php`, and web server bypass rules.
+- **[🔍 Multilingual SEO & Sitemaps](docs/wiki/Multilingual-SEO-and-Sitemaps.md)**: Subdirectory routing, Hreflang implementation, and XML sitemaps.
+- **[🛒 WooCommerce & Dynamic AJAX](docs/wiki/WooCommerce-and-Dynamic-AJAX.md)**: E-commerce protection, cart fragments, and session security.
+- **[🎨 Switcher & Developer Guide](docs/wiki/Language-Switcher-and-Developer-Guide.md)**: Shortcodes, PHP action/filter hooks, and debug logging.
 
 ---
 
