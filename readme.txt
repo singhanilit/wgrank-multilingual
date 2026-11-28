@@ -4,12 +4,12 @@ Donate link: https://wgrank.com/
 Tags: automatic translate, google translate, language switcher, multilingual, translation
 Requires at least: 5.8
 Tested up to: 7.1
-Stable tag: 1.2.6
+Stable tag: 1.2.8
 Requires PHP: 7.4
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
-Fast & SEO-friendly WordPress translation plugin. Translate your site into 103+ languages automatically with Hreflang, static caching, and AI support.
+Fast & SEO-friendly WordPress translation plugin with Elementor & Gutenberg widgets. Translate into 103+ languages with Hreflang and static cache.
 
 == Description ==
 
@@ -45,9 +45,14 @@ Want to see how your WordPress site looks in 104 languages right now? Test your 
 * **E-commerce Ready:** A robust WordPress translation plugin for WooCommerce. Fully compatible with WooCommerce products, categories, and reviews.
 * **Secure Checkout:** The cart, payment flow, and user sessions remain fully functional post-translation.
 
-### Language Switcher & Customization
-* **Flexible UI:** A beautiful language switcher with floating options, menu integration, or shortcode `[wgrank_switcher]`.
-* **Multiple Styles:** Display as Flag + Name, Flag only, or Name only.
+### 🎨 Elementor & Gutenberg Language Switcher
+* **Native Elementor Widget:** Easily add a language switcher to your Elementor pages, headers, footers, popups, and archives with the dedicated **WGRank Language Switcher** widget.
+* **Responsive Alignment:** Left, center, or right alignment with separate controls for desktop, tablet, and mobile devices in Elementor.
+* **Custom Display Styles:** Choose between Flag + Name, Flag Only, or Name Only styles directly in Elementor and Gutenberg inspector settings.
+* **Gutenberg Block Editor Support:** Includes native block editor support:
+  - **Language Switcher Block (`wgrank/language-switcher`):** Easily place, align (left/center/right), and customize the switcher anywhere in Gutenberg pages, posts, or Full Site Editing (FSE) templates.
+  - **Do Not Translate Block (`wgrank/notranslate`):** Protect any section, paragraph, code, or custom block from being translated by wrapping it in the Do Not Translate container.
+* **Flexible Display Options:** Floating switcher, navigation menu item, widget, or `[wgrank_switcher]` shortcode.
 * **Native Names:** Languages displayed in their native script (e.g., العربية, हिंदी, 日本語).
 
 = Perfect For =
@@ -148,6 +153,9 @@ Yes! WGRank Translate includes a generous Free Plan that allows you to translate
 = Do I need to create an account or get an API Key to start? =
 No! WGRank Translate is completely "Plug & Play". Unlike other translation plugins, there is no complex setup, and no API keys are required. Simply install and activate the plugin, and your website is instantly connected to our AI Translation Cloud based on your domain name.
 
+= Is WGRank Translate compatible with Elementor? =
+Yes! WGRank Translate provides native Elementor Page Builder compatibility with a dedicated **Language Switcher** widget. You can drag and drop it anywhere into headers, footers, popups, archives, and pages created with Elementor. You can also customize display styles (Flag + Name, Flag Only, Name Only) and responsive alignment directly from the Elementor visual panel.
+
 == Screenshots ==
 
 1. Dashboard showing the count of active languages and the total number of cached pages.
@@ -157,6 +165,24 @@ No! WGRank Translate is completely "Plug & Play". Unlike other translation plugi
 5. Settings configuration for SEO tags (hreflang, canonical) and switcher customization.
 
 == Changelog ==
+
+= 1.2.8 =
+* Feature: Added native **Elementor Widget** support (`WGRANK_Elementor_Widget`):
+  - **Language Switcher Widget:** Dedicated drag-and-drop Elementor widget located under the "WGRank Multilingual" panel category.
+  - **Customizable Display Styles:** Supports Flag + Language Name, Flag Only, and Language Name Only display options.
+  - **Responsive Alignment Controls:** Full responsive alignment (left, center, right) for Desktop, Tablet, and Mobile.
+  - **Elementor Visual Canvas Live Preview:** Switcher styles and layout render seamlessly inside Elementor visual editor.
+  - **Theme Builder Compatibility:** Works seamlessly in Elementor headers, footers, popups, and archive templates.
+* SEO & Discovery: Enhanced plugin documentation, keywords, and metadata for Elementor multilingual search optimization.
+* Compatibility: Fully compatible with Elementor 3.x and legacy versions.
+
+= 1.2.7 =
+* Feature: Added native Gutenberg Blocks support:
+  - **Language Switcher Block (`wgrank/language-switcher`):** Easily place, align (left/center/right), and customize the language switcher dropdown in Gutenberg pages, posts, and Full Site Editing (FSE) block templates. Includes live editor preview and inspector settings.
+  - **Do Not Translate Block (`wgrank/notranslate`):** Block container that shields and exempts any nested blocks/content from AI translation.
+* SEO & Sitemaps: Internationalized XML sitemaps overhaul with native `<xhtml:link rel="alternate" hreflang="..." href="..."/>` and `xmlns:xhtml` namespace support for full Google Search Console multiregional indexing compliance.
+* UX: Added AJAX Purge URL Cache with an instant, modern toast notification ("Cache successfully purged") on the Translations/Cache screen.
+* Fix: Handled per-instance unique switcher IDs and per-block style overrides.
 
 = 1.2.6 =
 * SEO: Excluded XML sitemaps, robots.txt, and feed endpoints from language prefix rewriting to eliminate search crawler indexing loops.

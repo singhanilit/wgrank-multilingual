@@ -24,15 +24,34 @@ class WGRANK_Cache {
             if (!empty($raw_url)) {
                 $result = $this->purge_url_cache($raw_url, $target_lang);
                 if ($result['success']) {
-                    echo '<div class="notice notice-success is-dismissible"><p>' . 
+                    echo '<div class="notice notice-success is-dismissible"><p><strong>' . esc_html__('Cache successfully purged.', 'wgrank-multilingual') . '</strong> ' . 
                         sprintf(
                             /* translators: 1: URL, 2: language info, 3: number of files deleted */
-                            esc_html__('Cache cleared successfully for "%1$s" in %2$s (%3$d cache file(s) removed).', 'wgrank-multilingual'),
+                            esc_html__('Cleared for "%1$s" in %2$s (%3$d cache file(s) removed).', 'wgrank-multilingual'),
                             '<code>' . esc_html($result['url']) . '</code>',
                             '<strong>' . esc_html($result['lang_label']) . '</strong>',
                             intval($result['deleted_files'])
                         ) . 
                         '</p></div>';
+
+                    // Toast notification container
+                    $toast_desc = sprintf(
+                        /* translators: 1: URL, 2: number of files deleted */
+                        esc_html__('Cleared for "%1$s" (%2$d file(s) removed)', 'wgrank-multilingual'),
+                        esc_html($result['url']),
+                        intval($result['deleted_files'])
+                    );
+
+                    echo '<div class="wgrank-toast-container">' .
+                         '<div class="wgrank-toast wgrank-toast--success" id="wgrank-cache-toast">' .
+                         '<span class="wgrank-toast__icon">✓</span>' .
+                         '<div class="wgrank-toast__content">' .
+                         '<div class="wgrank-toast__title">' . esc_html__('Cache successfully purged', 'wgrank-multilingual') . '</div>' .
+                         '<div class="wgrank-toast__desc">' . esc_html($toast_desc) . '</div>' .
+                         '</div>' .
+                         '<button type="button" class="wgrank-toast__close" aria-label="Close">&times;</button>' .
+                         '</div>' .
+                         '</div>';
                 } else {
                     echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('Could not clear cache for the specified URL.', 'wgrank-multilingual') . '</p></div>';
                 }
@@ -80,16 +99,16 @@ class WGRANK_Cache {
                     <p style="color: #64748b; font-size: 13px; margin-bottom: 15px;">
                         <?php esc_html_e('Enter any URL or relative page path to instantly delete its cached translation files and database entries.', 'wgrank-multilingual'); ?>
                     </p>
-                    <form method="post" action="" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                    <form method="post" id="wgrank-purge-url-form" action="" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
                         <?php wp_nonce_field('wgrank_purge_url_nonce'); ?>
-                        <input type="text" name="wgrank_purge_url" placeholder="<?php echo esc_attr(home_url('/sample-page/')); ?> or /sample-page/" class="regular-text" style="flex: 1; min-width: 280px; height: 38px;" required>
-                        <select name="wgrank_purge_lang" style="height: 38px; min-width: 160px;">
+                        <input type="text" id="wgrank-purge-url-input" name="wgrank_purge_url" placeholder="<?php echo esc_attr(home_url('/sample-page/')); ?> or /sample-page/" class="regular-text" style="flex: 1; min-width: 280px; height: 38px;" required>
+                        <select id="wgrank-purge-lang-select" name="wgrank_purge_lang" style="height: 38px; min-width: 160px;">
                             <option value=""><?php esc_html_e('All Languages', 'wgrank-multilingual'); ?></option>
                             <?php foreach ($enabled_languages as $code => $name): ?>
                                 <option value="<?php echo esc_attr($code); ?>"><?php echo esc_html($name . ' (' . $code . ')'); ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <input type="submit" name="wgrank_purge_single_url" class="button button-primary" style="height: 38px; padding: 0 18px;" value="<?php esc_attr_e('Purge URL Cache', 'wgrank-multilingual'); ?>">
+                        <input type="submit" id="wgrank-purge-url-btn" name="wgrank_purge_single_url" class="button button-primary" style="height: 38px; padding: 0 18px;" value="<?php esc_attr_e('Purge URL Cache', 'wgrank-multilingual'); ?>">
                     </form>
                 </div>
                 
@@ -544,5 +563,53 @@ class WGRANK_Cache {
         
         WGRANK_Helper::log("Cache: Automatically invalidated cache for: " . $base_url . " (" . $deleted_files_count . " files removed)");
         return $deleted_files_count;
+    }
+
+    /**
+     * Initialize AJAX hooks for cache management
+     */
+    public static function init_hooks() {
+        add_action('wp_ajax_wgrank_purge_url_cache', array(__CLASS__, 'ajax_purge_url_cache'));
+    }
+
+    /**
+     * Handle AJAX manual URL purge request
+     */
+    public static function ajax_purge_url_cache() {
+        check_ajax_referer('wgrank-admin-nonce', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(array('message' => __('Permission denied.', 'wgrank-multilingual')));
+        }
+
+        $raw_url = isset($_POST['url']) ? sanitize_text_field(wp_unslash($_POST['url'])) : '';
+        $target_lang = isset($_POST['lang']) ? sanitize_text_field(wp_unslash($_POST['lang'])) : '';
+
+        if (empty($raw_url)) {
+            wp_send_json_error(array('message' => __('Please enter a valid URL or path to clear cache.', 'wgrank-multilingual')));
+        }
+
+        $instance = new self();
+        $result = $instance->purge_url_cache($raw_url, $target_lang);
+
+        if ($result['success']) {
+            $purge_msg = sprintf(
+                /* translators: 1: URL, 2: language label, 3: deleted files */
+                __('Cleared cache for "%1$s" in %2$s (%3$d file(s) removed).', 'wgrank-multilingual'),
+                $result['url'],
+                $result['lang_label'],
+                intval($result['deleted_files'])
+            );
+
+            wp_send_json_success(array(
+                'title'         => __('Cache successfully purged', 'wgrank-multilingual'),
+                'message'       => $purge_msg,
+                'url'           => $result['url'],
+                'lang_label'    => $result['lang_label'],
+                'deleted_files' => intval($result['deleted_files']),
+            ));
+        } else {
+            wp_send_json_error(array('message' => __('Could not clear cache for the specified URL.', 'wgrank-multilingual')));
+        }
     }
 }

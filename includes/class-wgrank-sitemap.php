@@ -168,6 +168,13 @@ class WGRANK_Sitemap {
             return;
         }
 
+        $source_lang = WGRANK_Helper::get_source_language();
+        $all_languages = $enabled_languages;
+        if (!in_array($source_lang, $all_languages, true)) {
+            array_unshift($all_languages, $source_lang);
+        }
+        $all_languages = array_unique(array_filter($all_languages));
+
         $upload_dir = wp_upload_dir();
         $sitemap_dir = $upload_dir['basedir'] . '/wgrank-sitemaps/';
         
@@ -177,17 +184,17 @@ class WGRANK_Sitemap {
         }
         
         // Generate child sitemaps for each language
-        foreach ($enabled_languages as $lang) {
+        foreach ($all_languages as $lang) {
             WGRANK_Helper::log("Generating sitemap for: " . $lang);
-            $this->generate_sitemap_for_language($lang, $sitemap_dir);
+            $this->generate_sitemap_for_language($lang, $sitemap_dir, $source_lang, $all_languages);
         }
         
         // Generate parent sitemap
-        $this->generate_parent_sitemap($enabled_languages, $sitemap_dir);
+        $this->generate_parent_sitemap($all_languages, $sitemap_dir);
         
         WGRANK_Helper::log("Sitemap generation completed.");
         if ($display_notice && is_admin()) {
-            echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Sitemaps generated successfully!', 'wgrank-multilingual') . '</p></div>';
+            echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Sitemaps generated successfully with xhtml:link alternate hreflang tags!', 'wgrank-multilingual') . '</p></div>';
         }
     }
     
@@ -215,19 +222,26 @@ class WGRANK_Sitemap {
     }
     
     /**
-     * Generate sitemap for a specific language (wgrank_hi.xml, etc.)
+     * Generate sitemap for a specific language (wgrank_hi.xml, etc.) with xhtml:link tags
      */
-    private function generate_sitemap_for_language($lang, $sitemap_dir) {
+    private function generate_sitemap_for_language($lang, $sitemap_dir, $source_lang = 'en', $all_languages = array()) {
         $site_url = home_url();
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        if (empty($all_languages)) {
+            $all_languages = $this->get_enabled_languages();
+            if (!in_array($source_lang, $all_languages, true)) {
+                array_unshift($all_languages, $source_lang);
+            }
+        }
         
-        $added_urls = array();
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+        
+        $added_base_urls = array();
 
         // 1. Language Root / Homepage
-        $home_lang_url = trailingslashit($site_url) . $lang . '/';
-        $xml .= $this->add_url_to_sitemap($home_lang_url, current_time('mysql'));
-        $added_urls[$home_lang_url] = true;
+        $home_base_url = trailingslashit($site_url);
+        $xml .= $this->build_url_entry($home_base_url, current_time('mysql'), $lang, $source_lang, $all_languages, $site_url);
+        $added_base_urls[$home_base_url] = true;
 
         // Get enabled content types
         $content_types = $this->get_enabled_content_types();
@@ -236,12 +250,10 @@ class WGRANK_Sitemap {
         if (in_array('post', $content_types)) {
             $posts = get_posts(array('numberposts' => -1, 'post_status' => 'publish'));
             foreach ($posts as $post) {
-                $permalink = get_permalink($post->ID);
-                $post_slug = str_replace(trailingslashit($site_url), '', $permalink);
-                $url = trailingslashit($site_url) . $lang . '/' . ltrim($post_slug, '/');
-                if (!isset($added_urls[$url])) {
-                    $xml .= $this->add_url_to_sitemap($url, $post->post_modified);
-                    $added_urls[$url] = true;
+                $base_url = get_permalink($post->ID);
+                if ($base_url && !isset($added_base_urls[$base_url])) {
+                    $xml .= $this->build_url_entry($base_url, $post->post_modified, $lang, $source_lang, $all_languages, $site_url);
+                    $added_base_urls[$base_url] = true;
                 }
             }
         }
@@ -250,12 +262,10 @@ class WGRANK_Sitemap {
         if (in_array('page', $content_types)) {
             $pages = get_pages(array('post_status' => 'publish'));
             foreach ($pages as $page) {
-                $permalink = get_permalink($page->ID);
-                $page_slug = str_replace(trailingslashit($site_url), '', $permalink);
-                $url = trailingslashit($site_url) . $lang . '/' . ltrim($page_slug, '/');
-                if (!isset($added_urls[$url])) {
-                    $xml .= $this->add_url_to_sitemap($url, $page->post_modified);
-                    $added_urls[$url] = true;
+                $base_url = get_permalink($page->ID);
+                if ($base_url && !isset($added_base_urls[$base_url])) {
+                    $xml .= $this->build_url_entry($base_url, $page->post_modified, $lang, $source_lang, $all_languages, $site_url);
+                    $added_base_urls[$base_url] = true;
                 }
             }
         }
@@ -265,13 +275,9 @@ class WGRANK_Sitemap {
             $categories = get_categories(array('hide_empty' => false));
             foreach ($categories as $category) {
                 $term_link = get_term_link($category);
-                if (!is_wp_error($term_link)) {
-                    $rel_term = str_replace(trailingslashit($site_url), '', $term_link);
-                    $url = trailingslashit($site_url) . $lang . '/' . ltrim($rel_term, '/');
-                    if (!isset($added_urls[$url])) {
-                        $xml .= $this->add_url_to_sitemap($url, current_time('mysql'));
-                        $added_urls[$url] = true;
-                    }
+                if (!is_wp_error($term_link) && !isset($added_base_urls[$term_link])) {
+                    $xml .= $this->build_url_entry($term_link, current_time('mysql'), $lang, $source_lang, $all_languages, $site_url);
+                    $added_base_urls[$term_link] = true;
                 }
             }
         }
@@ -281,13 +287,9 @@ class WGRANK_Sitemap {
             $tags = get_tags(array('hide_empty' => false));
             foreach ($tags as $tag) {
                 $term_link = get_term_link($tag);
-                if (!is_wp_error($term_link)) {
-                    $rel_term = str_replace(trailingslashit($site_url), '', $term_link);
-                    $url = trailingslashit($site_url) . $lang . '/' . ltrim($rel_term, '/');
-                    if (!isset($added_urls[$url])) {
-                        $xml .= $this->add_url_to_sitemap($url, current_time('mysql'));
-                        $added_urls[$url] = true;
-                    }
+                if (!is_wp_error($term_link) && !isset($added_base_urls[$term_link])) {
+                    $xml .= $this->build_url_entry($term_link, current_time('mysql'), $lang, $source_lang, $all_languages, $site_url);
+                    $added_base_urls[$term_link] = true;
                 }
             }
         }
@@ -296,12 +298,10 @@ class WGRANK_Sitemap {
         if (in_array('product', $content_types) && class_exists('WooCommerce')) {
             $products = get_posts(array('post_type' => 'product', 'numberposts' => -1, 'post_status' => 'publish'));
             foreach ($products as $product) {
-                $permalink = get_permalink($product->ID);
-                $prod_slug = str_replace(trailingslashit($site_url), '', $permalink);
-                $url = trailingslashit($site_url) . $lang . '/' . ltrim($prod_slug, '/');
-                if (!isset($added_urls[$url])) {
-                    $xml .= $this->add_url_to_sitemap($url, $product->post_modified);
-                    $added_urls[$url] = true;
+                $base_url = get_permalink($product->ID);
+                if ($base_url && !isset($added_base_urls[$base_url])) {
+                    $xml .= $this->build_url_entry($base_url, $product->post_modified, $lang, $source_lang, $all_languages, $site_url);
+                    $added_base_urls[$base_url] = true;
                 }
             }
         }
@@ -312,13 +312,9 @@ class WGRANK_Sitemap {
             if (!is_wp_error($product_cats)) {
                 foreach ($product_cats as $cat) {
                     $term_link = get_term_link($cat);
-                    if (!is_wp_error($term_link)) {
-                        $rel_term = str_replace(trailingslashit($site_url), '', $term_link);
-                        $url = trailingslashit($site_url) . $lang . '/' . ltrim($rel_term, '/');
-                        if (!isset($added_urls[$url])) {
-                            $xml .= $this->add_url_to_sitemap($url, current_time('mysql'));
-                            $added_urls[$url] = true;
-                        }
+                    if (!is_wp_error($term_link) && !isset($added_base_urls[$term_link])) {
+                        $xml .= $this->build_url_entry($term_link, current_time('mysql'), $lang, $source_lang, $all_languages, $site_url);
+                        $added_base_urls[$term_link] = true;
                     }
                 }
             }
@@ -330,13 +326,9 @@ class WGRANK_Sitemap {
             if (!is_wp_error($product_tags)) {
                 foreach ($product_tags as $tag) {
                     $term_link = get_term_link($tag);
-                    if (!is_wp_error($term_link)) {
-                        $rel_term = str_replace(trailingslashit($site_url), '', $term_link);
-                        $url = trailingslashit($site_url) . $lang . '/' . ltrim($rel_term, '/');
-                        if (!isset($added_urls[$url])) {
-                            $xml .= $this->add_url_to_sitemap($url, current_time('mysql'));
-                            $added_urls[$url] = true;
-                        }
+                    if (!is_wp_error($term_link) && !isset($added_base_urls[$term_link])) {
+                        $xml .= $this->build_url_entry($term_link, current_time('mysql'), $lang, $source_lang, $all_languages, $site_url);
+                        $added_base_urls[$term_link] = true;
                     }
                 }
             }
@@ -345,10 +337,11 @@ class WGRANK_Sitemap {
         // Add cached pages from database
         $cached_pages = $this->get_cached_pages($lang);
         foreach ($cached_pages as $cached_page) {
-            $url = $cached_page->url;
-            if (!isset($added_urls[$url])) {
-                $xml .= $this->add_url_to_sitemap($url, $cached_page->created_at);
-                $added_urls[$url] = true;
+            $cached_url = $cached_page->url;
+            $clean_base_url = $this->get_localized_url($cached_url, $source_lang, $source_lang, $site_url);
+            if (!isset($added_base_urls[$clean_base_url])) {
+                $xml .= $this->build_url_entry($clean_base_url, $cached_page->created_at, $lang, $source_lang, $all_languages, $site_url);
+                $added_base_urls[$clean_base_url] = true;
             }
         }
         
@@ -360,14 +353,63 @@ class WGRANK_Sitemap {
     }
     
     /**
-     * Add URL to sitemap XML
+     * Build an XML <url> element with <loc> and <xhtml:link> alternates
      */
-    private function add_url_to_sitemap($url, $lastmod) {
+    private function build_url_entry($base_url, $lastmod, $current_lang, $source_lang, $all_languages, $site_url) {
+        $loc = $this->get_localized_url($base_url, $current_lang, $source_lang, $site_url);
+        
         $xml = '  <url>' . "\n";
-        $xml .= '    <loc>' . esc_url($url) . '</loc>' . "\n";
+        $xml .= '    <loc>' . esc_url($loc) . '</loc>' . "\n";
         $xml .= '    <lastmod>' . gmdate('Y-m-d', strtotime($lastmod)) . '</lastmod>' . "\n";
+        
+        // xhtml:link alternates
+        // 1. Source language
+        $source_url = $this->get_localized_url($base_url, $source_lang, $source_lang, $site_url);
+        $xml .= '    <xhtml:link rel="alternate" hreflang="' . esc_attr($source_lang) . '" href="' . esc_url($source_url) . '"/>' . "\n";
+        
+        // 2. x-default (points to source/root URL)
+        $xml .= '    <xhtml:link rel="alternate" hreflang="x-default" href="' . esc_url($source_url) . '"/>' . "\n";
+        
+        // 3. Each alternate enabled language
+        foreach ($all_languages as $alt_lang) {
+            if ($alt_lang !== $source_lang) {
+                $alt_url = $this->get_localized_url($base_url, $alt_lang, $source_lang, $site_url);
+                $xml .= '    <xhtml:link rel="alternate" hreflang="' . esc_attr($alt_lang) . '" href="' . esc_url($alt_url) . '"/>' . "\n";
+            }
+        }
+        
         $xml .= '  </url>' . "\n";
         return $xml;
+    }
+    
+    /**
+     * Build language-specific URL from base URL
+     */
+    private function get_localized_url($base_url, $target_lang, $source_lang, $site_url) {
+        $clean_site = rtrim($site_url, '/');
+        // Extract the path relative to site_url
+        $path = '';
+        if (strpos($base_url, $clean_site) === 0) {
+            $path = substr($base_url, strlen($clean_site));
+        } else {
+            $parsed = wp_parse_url($base_url, PHP_URL_PATH);
+            $path = $parsed ? $parsed : '/';
+        }
+        $path = '/' . ltrim($path, '/');
+        
+        // Strip any existing language prefix (e.g. /hi/, /es/, /zh-CN/)
+        $clean_path = preg_replace('#^/([a-z]{2,3}(-[a-zA-Z]{2,4})?)(/|$)#i', '/', $path);
+        $clean_path = '/' . ltrim($clean_path, '/');
+        
+        if ($target_lang === $source_lang || $target_lang === 'x-default') {
+            $final_url = $clean_site . $clean_path;
+        } else {
+            $final_url = $clean_site . '/' . $target_lang . $clean_path;
+        }
+        
+        // Remove duplicate slashes (except in protocol) and ensure trailing slash
+        $final_url = preg_replace('#([^:])//+#', '$1/', $final_url);
+        return trailingslashit($final_url);
     }
     
     /**
@@ -463,22 +505,37 @@ class WGRANK_Sitemap {
      * Get language name
      */
     private function get_language_name($code) {
-        $languages = array(
-            'hi' => 'Hindi',
-            'es' => 'Spanish',
-            'fr' => 'French',
-            'de' => 'German',
-            'it' => 'Italian',
-            'pt' => 'Portuguese',
-            'ru' => 'Russian',
-            'ja' => 'Japanese',
-            'ko' => 'Korean',
-            'zh-CN' => 'Chinese (Simplified)',
-            'ar' => 'Arabic',
-            'bn' => 'Bengali'
+        $source_lang = WGRANK_Helper::get_source_language();
+        $all_langs = array(
+            'af'=>'Afrikaans','sq'=>'Albanian','am'=>'Amharic','ar'=>'Arabic','hy'=>'Armenian',
+            'az'=>'Azerbaijani','eu'=>'Basque','be'=>'Belarusian','bn'=>'Bengali','bs'=>'Bosnian',
+            'bg'=>'Bulgarian','ca'=>'Catalan','ceb'=>'Cebuano','ny'=>'Chichewa',
+            'zh-CN'=>'Chinese (Simplified)','zh-TW'=>'Chinese (Traditional)','co'=>'Corsican',
+            'hr'=>'Croatian','cs'=>'Czech','da'=>'Danish','nl'=>'Dutch','en'=>'English',
+            'eo'=>'Esperanto','et'=>'Estonian','tl'=>'Filipino','fi'=>'Finnish','fr'=>'French',
+            'fy'=>'Frisian','gl'=>'Galician','ka'=>'Georgian','de'=>'German','el'=>'Greek',
+            'gu'=>'Gujarati','ht'=>'Haitian Creole','ha'=>'Hausa','haw'=>'Hawaiian',
+            'iw'=>'Hebrew','hi'=>'Hindi','hmn'=>'Hmong','hu'=>'Hungarian','is'=>'Icelandic',
+            'ig'=>'Igbo','id'=>'Indonesian','ga'=>'Irish','it'=>'Italian','ja'=>'Japanese',
+            'jw'=>'Javanese','kn'=>'Kannada','kk'=>'Kazakh','km'=>'Khmer','ko'=>'Korean',
+            'ku'=>'Kurdish','ky'=>'Kyrgyz','lo'=>'Lao','la'=>'Latin','lv'=>'Latvian',
+            'lt'=>'Lithuanian','lb'=>'Luxembourgish','mk'=>'Macedonian','mg'=>'Malagasy',
+            'ms'=>'Malay','ml'=>'Malayalam','mt'=>'Maltese','mi'=>'Maori','mr'=>'Marathi',
+            'mn'=>'Mongolian','my'=>'Myanmar (Burmese)','ne'=>'Nepali','no'=>'Norwegian',
+            'ps'=>'Pashto','fa'=>'Persian','pl'=>'Polish','pt'=>'Portuguese','pa'=>'Punjabi',
+            'ro'=>'Romanian','ru'=>'Russian','sm'=>'Samoan','gd'=>'Scots Gaelic','sr'=>'Serbian',
+            'st'=>'Sesotho','sn'=>'Shona','sd'=>'Sindhi','si'=>'Sinhala','sk'=>'Slovak',
+            'sl'=>'Slovenian','so'=>'Somali','es'=>'Spanish','su'=>'Sundanese','sw'=>'Swahili',
+            'sv'=>'Swedish','tg'=>'Tajik','ta'=>'Tamil','te'=>'Telugu','th'=>'Thai',
+            'tr'=>'Turkish','uk'=>'Ukrainian','ur'=>'Urdu','uz'=>'Uzbek','vi'=>'Vietnamese',
+            'cy'=>'Welsh','xh'=>'Xhosa','yi'=>'Yiddish','yo'=>'Yoruba','zu'=>'Zulu',
         );
         
-        return isset($languages[$code]) ? $languages[$code] : ucfirst($code);
+        $name = isset($all_langs[$code]) ? $all_langs[$code] : ucfirst($code);
+        if ($code === $source_lang) {
+            $name .= ' (' . __('Default', 'wgrank-multilingual') . ')';
+        }
+        return $name;
     }
 }
 

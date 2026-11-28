@@ -40,6 +40,20 @@ Place the language switcher anywhere using the shortcode:
 <?php endif; ?>
 ```
 
+### Method 4: Native Elementor Widget (New in v1.2.8)
+When building layouts with Elementor, WGRank Translate provides a dedicated, native widget:
+- In Elementor Editor, search for **WGRank Language Switcher** in the widget panel (under the "WGRank Multilingual" category).
+- **Controls & Settings:**
+  - **Style Selector:** Choose between `Flag + Language Name`, `Flag Only`, or `Language Name Only`.
+  - **Responsive Alignment:** Independently set left, center, or right alignment for Desktop, Tablet, and Mobile screens.
+  - **Live Visual Editor Preview:** Renders live flags and typography right inside the Elementor design canvas.
+  - **Theme Builder Support:** Fully compatible with Elementor Pro Header, Footer, Popup, and Archive builder templates.
+
+### Method 5: Native Gutenberg Block Editor & FSE (New in v1.2.7)
+WGRank Translate integrates directly with the WordPress Gutenberg Block Editor:
+- **`wgrank/language-switcher` Block:** Search for "WGRank Language Switcher" in the block inserter. Customize alignment and display styles in the block inspector sidebar. Works seamlessly in posts, pages, and Full Site Editing (FSE) block templates.
+- **`wgrank/notranslate` Container Block:** Wrap any sensitive blocks, code snippets, copyright text, or trademarked brand names in the "Do Not Translate" container to prevent automatic AI translation.
+
 #### In Page Builders:
 Insert a **Shortcode Widget** in Elementor, Divi, Gutenberg, or Bricks and enter `[wgrank_switcher]`.
 
